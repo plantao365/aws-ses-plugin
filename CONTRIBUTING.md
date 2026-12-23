@@ -26,3 +26,7 @@ gh secret set PLUGIN_SIGNING_KEY --repo plantao365/aws-ses-plugin < ~/.plantao36
 ```
 
 Nunca commite `.env`, chaves (`.pem`) ou pacotes gerados.
+
+## Quebra de compatibilidade
+
+Commit `💥` gera versão major. Depois do release, o job `announce-breaking` do CI publica as notas como comentário na discussão fixada **Como receber alertas de quebra de compatibilidade e datas de versões** (Discussions › Announcements); não renomeie o título. Data prevista e guia de migração entram à mão, antes da release.
