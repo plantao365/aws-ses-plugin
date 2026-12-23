@@ -1,0 +1,45 @@
+{
+  "id": "aws-ses",
+  "name": "E-mail pelo Amazon SES",
+  "version": "1.0.0",
+  "description": "Entrega os e-mails do Plantão365 pela API do Amazon SES, sem usuário e senha SMTP.",
+  "kernelApi": "^2.10.0",
+  "requires": [
+    {
+      "scope": "email:transport",
+      "reason": "Entregar os e-mails do app pela API do Amazon SES."
+    }
+  ],
+  "navGroups": [
+    {
+      "id": "integrations",
+      "label": "Integrações"
+    }
+  ],
+  "permissions": [
+    {
+      "resource": "config",
+      "action": "manage",
+      "label": "Configurar o Amazon SES",
+      "description": "Alterar remetente e região, testar a conexão e enviar e-mail de teste."
+    },
+    {
+      "resource": "email",
+      "action": "view",
+      "label": "Ver e-mails enviados pelo SES",
+      "description": "Ver destinatário, título e situação dos e-mails de todas as equipes."
+    },
+    {
+      "resource": "email-content",
+      "action": "view",
+      "label": "Ver o conteúdo dos e-mails",
+      "description": "Abrir o corpo das mensagens, que pode ter links de acesso."
+    },
+    {
+      "resource": "email",
+      "action": "resend",
+      "label": "Reenviar e-mails com falha",
+      "description": "Disparar novamente um e-mail que falhou."
+    }
+  ]
+}

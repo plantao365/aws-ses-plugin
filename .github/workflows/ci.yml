@@ -1,0 +1,115 @@
+name: ci
+
+on:
+  push:
+    # rc-* publica pré-release; o padrão precisa bater com release.config.js.
+    branches: [main, 'rc-*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # build compila server e web, roda o lint de estilo e gera o .p365
+      - run: npm run build
+
+  release:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.released.outputs.version }}
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Falha antes do semantic-release: release publicado sem assinatura não se conserta.
+      - name: Grava a chave de assinatura
+        env:
+          PLUGIN_SIGNING_KEY: ${{ secrets.PLUGIN_SIGNING_KEY }}
+        run: |
+          if [ -z "$PLUGIN_SIGNING_KEY" ]; then
+            echo "::error::secret PLUGIN_SIGNING_KEY não configurado (ver CONTRIBUTING)"
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$PLUGIN_SIGNING_KEY" > "$RUNNER_TEMP/plugin-signing.pem"
+      - run: npx semantic-release
+        env:
+          # RELEASE_TOKEN só é necessário se um ruleset passar a proteger a main; a RC usa sempre o do workflow
+          GITHUB_TOKEN: ${{ github.ref_name == 'main' && secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          # publica no GitHub Packages; usa sempre o token do workflow (packages: write)
+          NPM_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Versão publicada
+        id: released
+        run: |
+          tag="$(git tag --points-at HEAD --list 'v*' --sort=-v:refname | head -n1)"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+  # Release major quebra compatibilidade: a nota entra como comentário no aviso fixado em
+  # Discussions › Announcements. A data prevista e o guia de migração entram à mão.
+  announce-breaking:
+    needs: release
+    if: needs.release.outputs.version != '' && !contains(needs.release.outputs.version, '-')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      discussions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.release.outputs.version }}
+      TITLE: '📣 Como receber alertas de quebra de compatibilidade e datas de versões'
+    steps:
+      - name: Comenta no aviso fixado quando a major mudou
+        run: |
+          set -euo pipefail
+          prev="$(gh release list --exclude-pre-releases --limit 2 --json tagName --jq '.[1].tagName // ""')"
+          prev="${prev#v}"
+          if [ -z "$prev" ] || [ "${VERSION%%.*}" -le "${prev%%.*}" ]; then
+            echo "Sem mudança de major (${prev:-nenhuma} -> $VERSION): nada a anunciar."
+            exit 0
+          fi
+          discussion="$(gh api graphql \
+            -f query='query($o:String!,$n:String!){repository(owner:$o,name:$n){discussions(first:100,orderBy:{field:CREATED_AT,direction:ASC}){nodes{id title category{name}}}}}' \
+            -f o="${GH_REPO%/*}" -f n="${GH_REPO#*/}" \
+            --jq '[.data.repository.discussions.nodes[] | select(.category.name == "Announcements" and .title == env.TITLE) | .id][0] // ""')"
+          if [ -z "$discussion" ]; then
+            echo "::error::Discussão \"$TITLE\" não encontrada em Announcements; publique o aviso da v${VERSION} à mão."
+            exit 1
+          fi
+          {
+            echo "## ⚠️ v${VERSION}: quebra de compatibilidade"
+            echo
+            echo "Versão anterior: ${prev}. Confira a faixa \`kernelApi\` em \`plantao365.plugin.json\` antes de atualizar."
+            echo
+            gh release view "v${VERSION}" --json body --jq .body
+            echo
+            echo "[Release v${VERSION}](https://github.com/${GH_REPO}/releases/tag/v${VERSION})"
+          } > body.md
+          gh api graphql \
+            -f query='mutation($d:ID!,$b:String!){addDiscussionComment(input:{discussionId:$d,body:$b}){comment{url}}}' \
+            -f d="$discussion" -F b=@body.md \
+            --jq .data.addDiscussionComment.comment.url
