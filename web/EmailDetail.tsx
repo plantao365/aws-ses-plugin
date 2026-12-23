@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { api, Can, PluginPage, usePermissions } from '@plantao365/web-sdk';
 import { Badge, Loading } from './Parts';
 import { apiPath, BASE_PATH, errorHint, PERMISSION, tabPath, when, type Email } from './types';
@@ -40,11 +40,16 @@ export function EmailDetail() {
         { label: email?.subject ?? 'Detalhe' },
       ]}
       action={
-        email?.status === 'failed' && can(PERMISSION.resend) ? (
-          <button type="button" className="btn primary" disabled={busy} onClick={() => void resend()}>
-            {busy ? 'Reenviando…' : 'Reenviar'}
-          </button>
-        ) : undefined
+        <div className="ses-head">
+          <Link to={tabPath('emails')} className="btn">
+            Voltar
+          </Link>
+          {email?.status === 'failed' && can(PERMISSION.resend) && (
+            <button type="button" className="btn primary" disabled={busy} onClick={() => void resend()}>
+              {busy ? 'Reenviando…' : 'Reenviar'}
+            </button>
+          )}
+        </div>
       }
     >
       {!email ? (

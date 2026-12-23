@@ -1,8 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, FormActions, FormSection } from '@plantao365/web-sdk';
+import { Field } from './Field';
 import { Loading } from './Parts';
+import { SES_REGIONS } from './regions';
 import { apiPath, type SesConfig } from './types';
 import { useLoad } from './useLoad';
+import { configErrors } from './validation';
 
 const toForm = (c: SesConfig) => ({
   from: c.from ?? '',
@@ -14,7 +17,6 @@ export function ConfigTab() {
   const { data, error } = useLoad<{ config: SesConfig }>(apiPath('/config'));
   const [saved, setSaved] = useState<ReturnType<typeof toForm> | null>(null);
   const [form, setForm] = useState<ReturnType<typeof toForm> | null>(null);
-  const [to, setTo] = useState('');
   const [busy, setBusy] = useState(false);
   const [connection, setConnection] = useState<string | null>(null);
 
@@ -37,6 +39,8 @@ export function ConfigTab() {
   };
   const save = (e: FormEvent) => {
     e.preventDefault();
+    const { from, configurationSet } = configErrors(form);
+    if (from || configurationSet) return;
     void run(async () => {
       const r = await api.put<{ config: SesConfig }>(apiPath('/config'), form, {
         successMessage: 'Configuração salva.',
@@ -45,13 +49,11 @@ export function ConfigTab() {
       setForm(toForm(r.config));
     });
   };
-  const field = (key: keyof typeof form, label: string, hint: string, type = 'text') => (
-    <label className="ses-field">
-      <span>{label}</span>
-      <input type={type} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
-      <small>{hint}</small>
-    </label>
-  );
+  const errors = configErrors(form);
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
+    setForm({ ...form, [key]: e.target.value });
+  // Região salva fora da lista (digitada antes) continua visível.
+  const unknown = form.region && !SES_REGIONS.some(([code]) => code === form.region);
 
   return (
     <>
@@ -60,8 +62,26 @@ export function ConfigTab() {
           title="Conexão"
           description="As credenciais vêm da role da task ou da instância. Não há usuário, senha ou chave para digitar."
         >
-          {field('region', 'Região do SES', 'Vazio usa AWS_REGION.')}
-          {field('configurationSet', 'Configuration set (opcional)', 'Para métricas e eventos de entrega.')}
+          <Field label="Região do SES" hint="Onde a identidade do remetente está verificada.">
+            {(control) => (
+              <select {...control} value={form.region} onChange={set('region')}>
+                <option value="">Usar a região do ambiente (AWS_REGION)</option>
+                {unknown && <option value={form.region}>{form.region}</option>}
+                {SES_REGIONS.map(([code, name]) => (
+                  <option key={code} value={code}>
+                    {name} ({code})
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field
+            label="Configuration set (opcional)"
+            hint="Para métricas e eventos de entrega."
+            error={errors.configurationSet}
+          >
+            {(control) => <input {...control} value={form.configurationSet} onChange={set('configurationSet')} />}
+          </Field>
           <div>
             <button
               type="button"
@@ -90,31 +110,20 @@ export function ConfigTab() {
           {connection && <p role="status">{connection}</p>}
         </FormSection>
         <FormSection title="Remetente" description="Precisa ser uma identidade verificada no SES.">
-          {field('from', 'E-mail do remetente', 'Vazio usa o SMTP_FROM da instalação.', 'email')}
-        </FormSection>
-        <FormActions busy={busy} onCancel={() => setForm(saved)} />
-      </form>
-      <FormSection title="Envio de teste" description="Envia uma mensagem real e a registra na aba E-mails.">
-        <label className="ses-field">
-          <span>Enviar para</span>
-          <input type="email" value={to} onChange={(e) => setTo(e.target.value)} />
-          <small>Exige o remetente salvo.</small>
-        </label>
-        <div>
-          <button
-            type="button"
-            className="btn"
-            disabled={busy || !to.trim()}
-            onClick={() =>
-              void run(async () => {
-                await api.post(apiPath('/test-email'), { to }, { successMessage: 'E-mail de teste enviado.' });
-              })
-            }
+          <Field
+            label="E-mail do remetente"
+            hint="Vazio usa o SMTP_FROM da instalação; o envio de teste exige o campo preenchido."
+            error={errors.from}
           >
-            Enviar teste
-          </button>
-        </div>
-      </FormSection>
+            {(control) => <input {...control} type="email" value={form.from} onChange={set('from')} />}
+          </Field>
+        </FormSection>
+        <FormActions
+          busy={busy}
+          saveDisabled={!!(errors.from || errors.configurationSet)}
+          onCancel={() => setForm(saved)}
+        />
+      </form>
     </>
   );
 }
