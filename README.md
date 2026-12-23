@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/aws-ses-icon.svg" width="96" alt="Plantão365 + Amazon SES" /></p>
+<p align="center"><img src="docs/aws-ses-icon.png" width="96" alt="Plantão365 + Amazon SES" /></p>
 
 # E-mail pelo Amazon SES: plugin do Plantão365
 
