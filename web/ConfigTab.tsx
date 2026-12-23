@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, FormActions, FormSection } from '@plantao365/web-sdk';
 import { Field } from './Field';
+import { InfoHint } from './InfoHint';
 import { Loading } from './Parts';
 import { SES_REGIONS } from './regions';
 import { apiPath, type SesConfig } from './types';
@@ -105,7 +106,7 @@ export function ConfigTab() {
             >
               Testar conexão
             </button>
-            <small> Usa a região salva e precisa de ses:GetAccount.</small>
+            <InfoHint title="Testar conexão">Usa a região salva e precisa de ses:GetAccount.</InfoHint>
           </div>
           {connection && <p role="status">{connection}</p>}
         </FormSection>

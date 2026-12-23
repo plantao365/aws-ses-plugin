@@ -69,6 +69,10 @@ describe('configuração', () => {
   it('escolhe a região em uma lista e bloqueia o salvar com remetente inválido', async () => {
     open([PERMISSION.manageConfig], '/?tab=config');
     const region = await screen.findByRole('combobox', { name: 'Região do SES' });
+    expect(screen.queryByText('Para métricas e eventos de entrega.')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Ajuda: Configuration set (opcional)' }));
+    expect(screen.getByRole('dialog').textContent).toContain('Para métricas e eventos de entrega.');
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     await userEvent.selectOptions(region, 'sa-east-1');
     await userEvent.type(screen.getByLabelText('E-mail do remetente'), 'plantao@');
     expect(screen.getByRole('alert').textContent).toContain('e-mail válido');

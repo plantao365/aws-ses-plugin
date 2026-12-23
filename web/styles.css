@@ -15,7 +15,9 @@
 .plg-aws-ses .ses-fields dt { color: var(--muted); }
 .plg-aws-ses .ses-fields dd { margin: 0; overflow-wrap: anywhere; }
 .plg-aws-ses .ses-field { display: grid; gap: 4px; max-width: 420px; margin-bottom: var(--space-3); }
-.plg-aws-ses .ses-field small { color: var(--muted); }
+.plg-aws-ses .ses-label { display: inline-flex; align-items: center; gap: 6px; }
+.plg-aws-ses .ses-info { display: inline-flex; padding: 2px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); vertical-align: middle; cursor: pointer; }
+.plg-aws-ses .ses-info:hover, .plg-aws-ses .ses-info:focus-visible { color: var(--text); }
 .plg-aws-ses .ses-error { color: var(--danger); font-size: 12px; }
 .plg-aws-ses .ses-inline { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .plg-aws-ses .ses-inline input { flex: 1 1 220px; min-width: 0; }
