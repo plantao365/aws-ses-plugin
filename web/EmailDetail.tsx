@@ -39,18 +39,6 @@ export function EmailDetail() {
         { label: 'E-mails', to: tabPath('emails') },
         { label: email?.subject ?? 'Detalhe' },
       ]}
-      action={
-        <div className="ses-head">
-          <Link to={tabPath('emails')} className="btn">
-            Voltar
-          </Link>
-          {email?.status === 'failed' && can(PERMISSION.resend) && (
-            <button type="button" className="btn primary" disabled={busy} onClick={() => void resend()}>
-              {busy ? 'Reenviando…' : 'Reenviar'}
-            </button>
-          )}
-        </div>
-      }
     >
       {!email ? (
         <Loading error={error} />
@@ -87,6 +75,17 @@ export function EmailDetail() {
           </Can>
         </>
       )}
+      <div className="ui-actions">
+        <span className="ui-actions-spacer" />
+        <Link to={tabPath('emails')} className="btn">
+          Voltar
+        </Link>
+        {email?.status === 'failed' && can(PERMISSION.resend) && (
+          <button type="button" className="btn primary" disabled={busy} onClick={() => void resend()}>
+            {busy ? 'Reenviando…' : 'Reenviar'}
+          </button>
+        )}
+      </div>
     </PluginPage>
   );
 }
