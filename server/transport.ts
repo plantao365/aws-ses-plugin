@@ -1,7 +1,4 @@
-import {
-  SendEmailCommand,
-  type SendEmailCommandInput,
-} from "@aws-sdk/client-sesv2";
+import type { SendEmailCommandInput } from "@aws-sdk/client-sesv2";
 import type { CoreEmailMessage } from "@plantao365/plugin-sdk";
 
 export interface SesSettings {
@@ -43,8 +40,4 @@ export function toSendEmailInput(
       },
     },
   };
-}
-
-export function createSendEmail(input: SendEmailCommandInput) {
-  return new SendEmailCommand(input);
 }

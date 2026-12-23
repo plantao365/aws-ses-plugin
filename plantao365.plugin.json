@@ -10,27 +10,36 @@
       "reason": "Entregar os e-mails do app pela API do Amazon SES."
     }
   ],
-  "settingsSchema": {
-    "type": "object",
-    "properties": {
-      "from": {
-        "type": "string",
-        "format": "email",
-        "title": "Remetente",
-        "description": "Identidade verificada no SES. Vazio: usa o SMTP_FROM da instalação."
-      },
-      "region": {
-        "type": "string",
-        "title": "Região do SES",
-        "description": "Ex.: us-east-1. Vazio: usa AWS_REGION do ambiente.",
-        "maxLength": 30
-      },
-      "configurationSet": {
-        "type": "string",
-        "title": "Configuration set",
-        "description": "Opcional, para métricas e eventos de entrega.",
-        "maxLength": 64
-      }
+  "navGroups": [
+    {
+      "id": "integrations",
+      "label": "Integrações"
     }
-  }
+  ],
+  "permissions": [
+    {
+      "resource": "config",
+      "action": "manage",
+      "label": "Configurar o Amazon SES",
+      "description": "Alterar remetente e região, testar a conexão e enviar e-mail de teste."
+    },
+    {
+      "resource": "email",
+      "action": "view",
+      "label": "Ver e-mails enviados pelo SES",
+      "description": "Ver destinatário, título e situação dos e-mails de todas as equipes."
+    },
+    {
+      "resource": "email-content",
+      "action": "view",
+      "label": "Ver o conteúdo dos e-mails",
+      "description": "Abrir o corpo das mensagens, que pode ter links de acesso."
+    },
+    {
+      "resource": "email",
+      "action": "resend",
+      "label": "Reenviar e-mails com falha",
+      "description": "Disparar novamente um e-mail que falhou."
+    }
+  ]
 }

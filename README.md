@@ -25,10 +25,13 @@ A fila, o layout e as novas tentativas continuam no core. Quem usa outro provedo
       "Condition": {
         "StringEquals": { "ses:FromAddress": "noreply@exemplo.com" }
       }
-    }
+    },
+    { "Effect": "Allow", "Action": "ses:GetAccount", "Resource": "*" }
   ]
 }
 ```
+
+`ses:GetAccount` só é usada pelo botão **Testar conexão**.
 
 No ECS, anexe a política à **task role** (não à execution role). Fora da AWS, use as variáveis `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `AWS_REGION`.
 
@@ -36,19 +39,37 @@ No ECS, anexe a política à **task role** (não à execution role). Fora da AWS
 
 1. Baixe o `.p365` do [último release](https://github.com/plantao365/aws-ses-plugin/releases/latest).
 2. Em **Configuração › Plugins › Instalados › Instalar de arquivo**, envie o pacote e autorize o acesso **Entregar os e-mails do app**. O plugin passa a ver destinatários e conteúdo de todos os e-mails.
-3. Habilite o plugin e, se precisar, preencha as configurações.
+3. Habilite o plugin e abra **Integrações › E-mail (Amazon SES)**.
 
-## Configuração
+## Telas
 
-| Campo             | Uso                                                        |
-| ----------------- | ---------------------------------------------------------- |
-| Remetente         | Identidade verificada no SES. Vazio: `SMTP_FROM`           |
-| Região do SES     | Ex.: `us-east-1`. Vazio: `AWS_REGION`                      |
-| Configuration set | Opcional                                                   |
+| Aba          | O que faz                                                                  |
+| ------------ | -------------------------------------------------------------------------- |
+| Visão geral  | Enviados em 7 dias, falhas, remetente, região e último envio               |
+| E-mails      | Lista, busca, filtros, detalhe do erro, conteúdo e reenvio das falhas      |
+| Configuração | Remetente, região, configuration set, teste de conexão e envio de teste    |
+
+A lista mostra só o que passou pelo plugin: e-mails anteriores à ativação não aparecem.
+
+## Permissões
+
+| Permissão                    | Libera                                     |
+| ---------------------------- | ------------------------------------------ |
+| `aws-ses.config:manage`      | Configuração e testes                      |
+| `aws-ses.email:view`         | Destinatário, título e situação            |
+| `aws-ses.email-content:view` | Corpo da mensagem (pode ter link de acesso) |
+| `aws-ses.email:resend`       | Reenviar falhas                            |
+
+Os e-mails são globais: quem tem a permissão em uma equipe vê os de todas.
+
+## Dados guardados
+
+Cada mensagem (destinatário, título, corpo e anexos) é gravada no schema `plugin_aws_ses` antes do envio. Ainda não há expurgo automático.
 
 ## Comportamento
 
 - Com o plugin ativo, o SMTP não é usado.
+- Se não for possível gravar a mensagem, ela não é enviada e o core tenta de novo.
 - Se o plugin habilitado falhar, os e-mails ficam pendentes; não saem por SMTP.
 - Desabilitar o plugin devolve a entrega ao SMTP.
 
