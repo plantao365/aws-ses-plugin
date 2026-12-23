@@ -1,0 +1,36 @@
+{
+  "id": "aws-ses",
+  "name": "E-mail pelo Amazon SES",
+  "version": "1.0.0",
+  "description": "Entrega os e-mails do Plantão365 pela API do Amazon SES, sem usuário e senha SMTP.",
+  "kernelApi": "^2.10.0",
+  "requires": [
+    {
+      "scope": "email:transport",
+      "reason": "Entregar os e-mails do app pela API do Amazon SES."
+    }
+  ],
+  "settingsSchema": {
+    "type": "object",
+    "properties": {
+      "from": {
+        "type": "string",
+        "format": "email",
+        "title": "Remetente",
+        "description": "Identidade verificada no SES. Vazio: usa o SMTP_FROM da instalação."
+      },
+      "region": {
+        "type": "string",
+        "title": "Região do SES",
+        "description": "Ex.: us-east-1. Vazio: usa AWS_REGION do ambiente.",
+        "maxLength": 30
+      },
+      "configurationSet": {
+        "type": "string",
+        "title": "Configuration set",
+        "description": "Opcional, para métricas e eventos de entrega.",
+        "maxLength": 64
+      }
+    }
+  }
+}
