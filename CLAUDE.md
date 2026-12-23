@@ -41,7 +41,7 @@ Convenções do plugin E-mail pelo Amazon SES (Plantão365). O plugin entrega os
 - Um único item de menu (Integrações); o resto são abas (`?tab=emails|config`). Detalhe (`emails/:id`) e envio de teste (`test`) têm rota própria.
 - Feedback de mutação é o toast do host (`successMessage`); não repita o erro em `catch`. Mensagem inline só para erro de carregamento.
 - Datas com `formatDateTime` do web-sdk.
-- Tela com rota própria (detalhe, envio de teste) tem botão **Voltar** no cabeçalho, além do breadcrumb.
+- Tela com rota própria (detalhe, envio de teste) tem botão **Voltar** na barra inferior (`ui-actions`), além do breadcrumb.
 - CSS só com tokens semânticos, escopado em `.plg-aws-ses`. O `npm run build` reprova cor fixa.
 
 ## Banco

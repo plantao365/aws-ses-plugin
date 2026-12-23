@@ -37,11 +37,6 @@ export function TestEmailPage() {
         { label: 'Configuração', to: tabPath('config') },
         { label: 'Envio de teste' },
       ]}
-      action={
-        <Link to={tabPath('config')} className="btn">
-          Voltar
-        </Link>
-      }
     >
       {!data ? (
         <Loading error={error} />
@@ -71,9 +66,17 @@ export function TestEmailPage() {
               </div>
             )}
           </Field>
-          <Link to={tabPath('emails')}>Ver e-mails enviados</Link>
         </form>
       )}
+      <div className="ui-actions">
+        <span className="ui-actions-spacer" />
+        <Link to={tabPath('emails')} className="btn">
+          Ver e-mails enviados
+        </Link>
+        <Link to={tabPath('config')} className="btn">
+          Voltar
+        </Link>
+      </div>
     </PluginPage>
   );
 }
