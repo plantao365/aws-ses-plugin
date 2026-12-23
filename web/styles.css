@@ -2,18 +2,19 @@
 .plg-aws-ses .ses-tabs button { margin-bottom: -1px; padding: 8px 12px; border: 0; border-bottom: 2px solid var(--border); background: none; color: var(--muted); font: inherit; font-weight: 500; cursor: pointer; }
 .plg-aws-ses .ses-tabs button[aria-selected='true'] { color: var(--text); border-bottom-color: var(--text); }
 .plg-aws-ses .ses-panel { display: grid; gap: var(--space); }
-.plg-aws-ses .ses-stats { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.plg-aws-ses .ses-stats .ses-card { flex: 1 1 160px; }
-.plg-aws-ses .ses-stats strong { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
 .plg-aws-ses .ses-card { padding: var(--space); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .plg-aws-ses .ses-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
-.plg-aws-ses .ses-badge { display: inline-block; padding: 2px 10px; border: 1px solid currentColor; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.plg-aws-ses .ses-badge-sent { color: var(--success); }
-.plg-aws-ses .ses-badge-sending { color: var(--warning); }
-.plg-aws-ses .ses-badge-failed { color: var(--danger); }
+.plg-aws-ses .ses-badge { display: inline-block; padding: 0 calc(var(--space) / 2); border-radius: var(--radius-sm); background: var(--plg-badge-bg, var(--text)); color: var(--bg); font-size: 0.85em; font-weight: 600; text-align: center; white-space: nowrap; }
+.plg-aws-ses .ses-badge-sent { --plg-badge-bg: var(--success); }
+.plg-aws-ses .ses-badge-sending { --plg-badge-bg: var(--warning); }
+.plg-aws-ses .ses-badge-failed { --plg-badge-bg: var(--danger); }
 .plg-aws-ses .ses-fields { display: grid; grid-template-columns: minmax(120px, 180px) 1fr; gap: 8px 16px; margin: 0; }
 .plg-aws-ses .ses-fields dt { color: var(--muted); }
 .plg-aws-ses .ses-fields dd { margin: 0; overflow-wrap: anywhere; }
+.plg-aws-ses .ses-steps { display: grid; margin: 0; padding: 0; list-style: none; }
+.plg-aws-ses .ses-steps li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: var(--space); align-items: center; padding: calc(var(--space) / 2) 0; border-top: 1px solid var(--border); }
+.plg-aws-ses .ses-steps li:first-child { border-top: 0; }
+.plg-aws-ses .ses-step-text { display: grid; gap: 2px; overflow-wrap: anywhere; }
 .plg-aws-ses .ses-field { display: grid; gap: 4px; max-width: 420px; margin-bottom: var(--space-3); }
 .plg-aws-ses .ses-label { display: inline-flex; align-items: center; gap: 6px; }
 .plg-aws-ses .ses-info { display: inline-flex; padding: 2px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); vertical-align: middle; cursor: pointer; }
