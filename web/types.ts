@@ -10,6 +10,7 @@ export const PERMISSION = {
 export const BASE_PATH = '/ext/aws-ses';
 export type TabId = 'overview' | 'emails' | 'config';
 export const tabPath = (tab: TabId) => (tab === 'overview' ? BASE_PATH : `${BASE_PATH}?tab=${tab}`);
+export const TEST_PATH = `${BASE_PATH}/test`;
 export const emailPath = (id: string) => `${BASE_PATH}/emails/${id}`;
 export const apiPath = (path: string) => `/api/extensions/aws-ses${path}`;
 

@@ -39,7 +39,7 @@ No ECS, anexe a política à **task role** (não à execution role). Fora da AWS
 
 1. Baixe o `.p365` do [último release](https://github.com/plantao365/aws-ses-plugin/releases/latest).
 2. Em **Configuração › Plugins › Instalados › Instalar de arquivo**, envie o pacote e autorize o acesso **Entregar os e-mails do app**. O plugin passa a ver destinatários e conteúdo de todos os e-mails.
-3. Habilite o plugin e abra **Integrações › E-mail (Amazon SES)**.
+3. Habilite o plugin e abra **Integrações › E-mail**.
 
 ## Telas
 

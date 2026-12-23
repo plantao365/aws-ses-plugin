@@ -1,9 +1,9 @@
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { PluginPage, usePermissions } from '@plantao365/web-sdk';
 import { ConfigTab } from './ConfigTab';
 import { EmailsTab } from './EmailsTab';
 import { OverviewTab } from './OverviewTab';
-import { PERMISSION, type TabId } from './types';
+import { PERMISSION, TEST_PATH, type TabId } from './types';
 
 export function SesPage() {
   const { can } = usePermissions();
@@ -17,7 +17,17 @@ export function SesPage() {
   const active = visible.find((t) => t.id === params.get('tab'))?.id ?? visible[0]?.id;
 
   return (
-    <PluginPage title="E-mail pelo Amazon SES" description="Entrega dos e-mails do app pela API do SES.">
+    <PluginPage
+      title="E-mail pelo Amazon SES"
+      description="Entrega dos e-mails do app pela API do SES."
+      action={
+        active === 'config' ? (
+          <Link to={TEST_PATH} className="btn">
+            Enviar e-mail de teste
+          </Link>
+        ) : undefined
+      }
+    >
       <div className="ses-tabs" role="tablist" aria-label="Seções">
         {visible.map((t) => (
           <button

@@ -42,7 +42,7 @@ export function parseConfig(body: unknown): SesConfig | string {
     configurationSet: text(b.configurationSet),
   };
   if (config.from && !ADDRESS.test(config.from)) return "Informe um e-mail de remetente válido.";
-  if (config.region && !/^[a-z]{2}(-[a-z]+)+-\d$/.test(config.region))
+  if (config.region && !/^[a-z]{2,4}(-[a-z]+)+-\d$/.test(config.region))
     return "Informe uma região válida, como us-east-1.";
   if (config.configurationSet && !/^[A-Za-z0-9_-]{1,64}$/.test(config.configurationSet))
     return "O configuration set aceita letras, números, hífen e sublinhado (até 64).";
