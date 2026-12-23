@@ -1,4 +1,5 @@
 import type { CoreEmailMessage, PluginSql } from "@plantao365/plugin-sdk";
+import { inlineImages } from "./preview.js";
 
 export interface SesConfig {
   from: string | null;
@@ -135,9 +136,10 @@ export function createStore(withSchema: WithSchema) {
 
     content: (id: string) =>
       withSchema(async (tx) => {
-        const [row] = await tx<{ html: string; text: string }[]>`
-          SELECT html, text_body AS "text" FROM emails WHERE id = ${id}`;
-        return row ?? null;
+        const [row] = await tx<{ html: string; text: string; attachments: StoredAttachment[] }[]>`
+          SELECT html, text_body AS "text", attachments FROM emails WHERE id = ${id}`;
+        if (!row) return null;
+        return { html: inlineImages(row.html, row.attachments), text: row.text };
       }),
 
     stats: () =>
