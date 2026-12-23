@@ -1,3 +1,11 @@
+# [v1.2.0](https://github.com/plantao365/aws-ses-plugin/compare/v1.1.1...v1.2.0) (2026-12-23)
+
+## ✨ New Features
+- [`bfd3ca4`](https://github.com/plantao365/aws-ses-plugin/commit/bfd3ca4)  feat(web): visão geral no padrão dos demais plugins 
+
+## 🐛 Bug Fixes
+- [`fe77636`](https://github.com/plantao365/aws-ses-plugin/commit/fe77636)  fix(server): prévia do e-mail mostra as imagens anexadas
+
 # [v1.1.1](https://github.com/plantao365/aws-ses-plugin/compare/v1.1.0...v1.1.1) (2026-12-23)
 
 ## 🐛 Bug Fixes
