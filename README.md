@@ -35,6 +35,8 @@ A fila, o layout e as novas tentativas continuam no core. Quem usa outro provedo
 
 No ECS, anexe a política à **task role** (não à execution role). Fora da AWS, use as variáveis `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `AWS_REGION`.
 
+O passo a passo para associar a role e entregar as credenciais (ECS, EC2 com Docker, EKS e fora da AWS) está na wiki, em [Configuração AWS](https://github.com/plantao365/aws-ses-plugin/wiki/Configuracao-AWS).
+
 ## Instalação
 
 1. Baixe o `.p365` do [último release](https://github.com/plantao365/aws-ses-plugin/releases/latest).
