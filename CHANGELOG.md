@@ -1,3 +1,8 @@
+# [v1.1.1](https://github.com/plantao365/aws-ses-plugin/compare/v1.1.0...v1.1.1) (2026-12-23)
+
+## 🐛 Bug Fixes
+- [`528a41b`](https://github.com/plantao365/aws-ses-plugin/commit/528a41b)  fix(web): ações das telas de e-mail na barra inferior
+
 # [v1.1.0](https://github.com/plantao365/aws-ses-plugin/compare/v1.0.0...v1.1.0) (2026-12-23)
 
 ## ✨ New Features
