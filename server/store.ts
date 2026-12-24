@@ -1,4 +1,5 @@
 import type { CoreEmailMessage, PluginSql } from "@plantao365/plugin-sdk";
+import { NO_AUTH, type StoredAuth } from "./auth.js";
 import { inlineImages } from "./preview.js";
 
 export interface SesConfig {
@@ -6,6 +7,8 @@ export interface SesConfig {
   region: string | null;
   configurationSet: string | null;
 }
+
+export type StoredConfig = SesConfig & StoredAuth;
 
 export type EmailStatus = "sending" | "sent" | "failed";
 
@@ -40,16 +43,28 @@ export function createStore(withSchema: WithSchema) {
   return {
     getConfig: () =>
       withSchema(async (tx) => {
-        const [row] = await tx<SesConfig[]>`
-          SELECT from_address AS "from", region, configuration_set AS "configurationSet" FROM config`;
-        return row ?? { from: null, region: null, configurationSet: null };
+        const [row] = await tx<StoredConfig[]>`
+          SELECT from_address AS "from", region, configuration_set AS "configurationSet",
+            auth_mode AS "authMode", access_key_id AS "accessKeyId",
+            secret_access_key_enc AS "secretAccessKeyEnc", trust_anchor_arn AS "trustAnchorArn",
+            profile_arn AS "profileArn", role_arn AS "roleArn", certificate,
+            private_key_enc AS "privateKeyEnc"
+          FROM config`;
+        return row ?? { from: null, region: null, configurationSet: null, ...NO_AUTH };
       }),
 
-    saveConfig: (tx: PluginSql, c: SesConfig) => tx`
-      INSERT INTO config (id, from_address, region, configuration_set)
-      VALUES (true, ${c.from}, ${c.region}, ${c.configurationSet})
+    saveConfig: (tx: PluginSql, c: StoredConfig) => tx`
+      INSERT INTO config (id, from_address, region, configuration_set, auth_mode, access_key_id,
+        secret_access_key_enc, trust_anchor_arn, profile_arn, role_arn, certificate, private_key_enc)
+      VALUES (true, ${c.from}, ${c.region}, ${c.configurationSet}, ${c.authMode}, ${c.accessKeyId},
+        ${c.secretAccessKeyEnc}, ${c.trustAnchorArn}, ${c.profileArn}, ${c.roleArn}, ${c.certificate},
+        ${c.privateKeyEnc})
       ON CONFLICT (id) DO UPDATE SET from_address = excluded.from_address, region = excluded.region,
-        configuration_set = excluded.configuration_set, updated_at = now()`,
+        configuration_set = excluded.configuration_set, auth_mode = excluded.auth_mode,
+        access_key_id = excluded.access_key_id, secret_access_key_enc = excluded.secret_access_key_enc,
+        trust_anchor_arn = excluded.trust_anchor_arn, profile_arn = excluded.profile_arn,
+        role_arn = excluded.role_arn, certificate = excluded.certificate,
+        private_key_enc = excluded.private_key_enc, updated_at = now()`,
 
     /**
      * Grava a mensagem antes do envio. Nova tentativa da mesma mensagem reaproveita o registro

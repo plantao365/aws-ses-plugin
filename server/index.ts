@@ -4,9 +4,11 @@ import {
   SendEmailCommand,
   SESv2Client,
 } from "@aws-sdk/client-sesv2";
+import { GetCallerIdentityCommand, STSClient } from "@aws-sdk/client-sts";
 import { definePlugin } from "@plantao365/plugin-sdk";
+import { clientCredentials, publicAuth, resolveAuth, type SecretCrypto } from "./auth.js";
 import { createDelivery, errorText } from "./delivery.js";
-import { createStore, type SesConfig } from "./store.js";
+import { createStore, type SesConfig, type StoredConfig } from "./store.js";
 
 /** Permissões declaradas em plantao365.plugin.json (o kernel prefixa com o id do plugin). */
 export const PERMISSION = {
@@ -19,16 +21,31 @@ export const PERMISSION = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ADDRESS = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
-const clients = new Map<string, SESv2Client>();
+let cached: { key: string; client: SESv2Client } | null = null;
 
-function sesClient(region: string | null): SESv2Client {
-  const key = region ?? "";
-  let client = clients.get(key);
-  if (!client) {
-    client = new SESv2Client(region ? { region } : {});
-    clients.set(key, client);
+const options = (config: StoredConfig, crypto: SecretCrypto) => ({
+  ...(config.region && { region: config.region }),
+  ...clientCredentials(config, crypto),
+});
+
+/** Um cliente por configuração: mudou credencial ou região, nasce outro. */
+function sesClient(config: StoredConfig, crypto: SecretCrypto): SESv2Client {
+  const { from: _from, configurationSet: _set, ...connection } = config;
+  const key = JSON.stringify(connection);
+  if (cached?.key !== key) cached = { key, client: new SESv2Client(options(config, crypto)) };
+  return cached.client;
+}
+
+/** Quem a AWS enxerga. Falhar aqui não reprova o teste: o envio pode estar liberado sem o STS. */
+async function callerArn(config: StoredConfig, crypto: SecretCrypto): Promise<string | null> {
+  const sts = new STSClient(options(config, crypto));
+  try {
+    return (await sts.send(new GetCallerIdentityCommand({}))).Arn ?? null;
+  } catch {
+    return null;
+  } finally {
+    sts.destroy();
   }
-  return client;
 }
 
 const text = (value: unknown) =>
@@ -50,8 +67,8 @@ export function parseConfig(body: unknown): SesConfig | string {
 }
 
 /**
- * Registra o SES como transporte de e-mail do app e expõe as telas. As credenciais vêm da cadeia
- * padrão do AWS SDK (role da task ou da instância, ou `AWS_*`): nenhum segredo é guardado.
+ * Registra o SES como transporte de e-mail do app e expõe as telas. Por padrão a credencial vem da
+ * cadeia do AWS SDK; nos modos de chave de acesso e Roles Anywhere, os segredos ficam cifrados.
  */
 export default definePlugin({
   setup(ctx) {
@@ -62,49 +79,101 @@ export default definePlugin({
     const delivery = createDelivery({
       store,
       logger: ctx.logger,
-      send: async (region, input) => {
-        await sesClient(region).send(new SendEmailCommand(input));
+      send: async (config, input) => {
+        await sesClient(config, ctx.crypto).send(new SendEmailCommand(input));
       },
     });
     ctx.core.email.registerTransport({ send: delivery.deliver });
 
     const { router, auth } = ctx;
+    // Sem a chave do servidor ou sem os acessos autorizados, só o modo do ambiente funciona.
+    const encryptionReady = () =>
+      ctx.crypto.available &&
+      (["crypto:encrypt", "crypto:decrypt"] as const).every((scope) => ctx.core.granted.includes(scope));
+
+    const view = (config: StoredConfig) => ({
+      from: config.from,
+      region: config.region,
+      configurationSet: config.configurationSet,
+      ...publicAuth(config),
+    });
+
+    /** Formulário sobre o que está salvo, sem gravar; sem corpo, devolve o salvo. */
+    async function candidate(
+      body: unknown,
+    ): Promise<{ config: StoredConfig } | { status: 400 | 422; error: string; message: string }> {
+      const current = await store.getConfig();
+      if (!body) return { config: current };
+      const base = parseConfig(body);
+      if (typeof base === "string") return { status: 400, error: "invalid_config", message: base };
+      const mode = (body as { authMode?: unknown }).authMode ?? current.authMode;
+      if (mode !== "environment" && !encryptionReady())
+        return {
+          status: 422,
+          error: "encryption_unavailable",
+          message: "Configure ENCRYPTION_KEY no servidor e autorize o plugin a cifrar e decifrar segredos.",
+        };
+      const auth = resolveAuth(body, current, ctx.crypto);
+      if (typeof auth === "string") return { status: 400, error: "invalid_config", message: auth };
+      return { config: { ...base, ...auth } };
+    }
+
     const notFound = { error: "not_found", message: "E-mail não encontrado." };
 
     router.get("/overview", auth.requirePermission(PERMISSION.viewEmails, PERMISSION.manageConfig), async (c) => {
       const [config, stats] = await Promise.all([store.getConfig(), store.stats()]);
-      return c.json({ config, stats });
+      const { authMode, certificate } = publicAuth(config);
+      return c.json({
+        config: {
+          from: config.from,
+          region: config.region,
+          configurationSet: config.configurationSet,
+          authMode,
+          certificateExpiresAt: certificate?.notAfter ?? null,
+        },
+        stats,
+      });
     });
 
     router.get("/config", auth.requirePermission(PERMISSION.manageConfig), async (c) =>
-      c.json({ config: await store.getConfig() }),
+      c.json({ config: view(await store.getConfig()), encryptionReady: encryptionReady() }),
     );
 
     router.put("/config", auth.requirePermission(PERMISSION.manageConfig), async (c) => {
-      const config = parseConfig(await c.req.json().catch(() => null));
-      if (typeof config === "string") return c.json({ error: "invalid_config", message: config }, 400);
+      const result = await candidate((await c.req.json().catch(() => null)) ?? {});
+      if (!("config" in result))
+        return c.json({ error: result.error, message: result.message }, result.status);
+      const { config } = result;
       await ctx.withSchema(async (tx) => {
         await store.saveConfig(tx, config);
         await ctx.audit(tx, {
           actorId: c.get("user")!.id,
           action: "config.updated",
           entityType: "ses_config",
-          after: config,
+          after: view(config),
         });
       });
-      return c.json({ config });
+      return c.json({ config: view(config), encryptionReady: encryptionReady() });
     });
 
     router.post("/test-connection", auth.requirePermission(PERMISSION.manageConfig), async (c) => {
-      const { region } = await store.getConfig();
+      const result = await candidate(await c.req.json().catch(() => null));
+      if (!("config" in result))
+        return c.json({ error: result.error, message: result.message }, result.status);
+      const { config } = result;
+      let client: SESv2Client | undefined;
       try {
-        const account = await sesClient(region).send(new GetAccountCommand({}));
+        client = new SESv2Client(options(config, ctx.crypto));
+        const account = await client.send(new GetAccountCommand({}));
         return c.json({
           sendingEnabled: account.SendingEnabled ?? false,
           productionAccess: account.ProductionAccessEnabled ?? false,
+          identity: await callerArn(config, ctx.crypto),
         });
       } catch (err) {
         return c.json({ error: "ses_unreachable", message: errorText(err).slice(0, 300) }, 502);
+      } finally {
+        client?.destroy();
       }
     });
 
@@ -167,7 +236,7 @@ export default definePlugin({
     });
   },
   teardown() {
-    for (const client of clients.values()) client.destroy();
-    clients.clear();
+    cached?.client.destroy();
+    cached = null;
   },
 });

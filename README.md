@@ -4,7 +4,7 @@
 
 [![ci](https://github.com/plantao365/aws-ses-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/plantao365/aws-ses-plugin/actions/workflows/ci.yml)
 
-Entrega os e-mails do [Plantão365](https://github.com/plantao365/app) pela API do Amazon SES, no lugar do SMTP. Útil para quem não quer (ou não pode) criar um usuário IAM com senha SMTP: a autenticação usa a role da task ou da instância.
+Entrega os e-mails do [Plantão365](https://github.com/plantao365/app) pela API do Amazon SES, no lugar do SMTP. Útil para quem não quer (ou não pode) criar um usuário IAM com senha SMTP. Funciona na AWS e fora dela: o modo de autenticação é escolhido na tela.
 
 A fila, o layout e as novas tentativas continuam no core. Quem usa outro provedor pode seguir com SMTP ou escrever o próprio plugin: veja [transporte de e-mail](https://github.com/plantao365/app/blob/main/docs/plugins.md).
 
@@ -33,7 +33,21 @@ A fila, o layout e as novas tentativas continuam no core. Quem usa outro provedo
 
 `ses:GetAccount` só é usada pelo botão **Testar conexão**.
 
-No ECS, anexe a política à **task role** (não à execution role). Fora da AWS, use as variáveis `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `AWS_REGION`.
+No ECS, anexe a política à **task role** (não à execution role).
+
+## Autenticação
+
+Escolha em **Integrações › E-mail › Configuração**:
+
+| Modo                   | Quando usar                | O que informar                                                                      |
+| ---------------------- | -------------------------- | ----------------------------------------------------------------------------------- |
+| Role do ambiente (IAM) | Na AWS (padrão)            | Nada: vale a cadeia do AWS SDK (role da task, do pod ou da instância, ou `AWS_*`)   |
+| Chaves de acesso AWS   | Qualquer ambiente          | Access key ID e secret access key de um usuário IAM com a política acima            |
+| IAM Roles Anywhere     | Fora da AWS ou on-premise  | ARNs do trust anchor, do profile e da role, certificado e chave privada (PEM, sem senha) |
+
+Fora da AWS, escolha também a região do SES na tela. No Roles Anywhere, a role precisa confiar em `rolesanywhere.amazonaws.com` (`sts:AssumeRole`, `sts:TagSession` e `sts:SetSourceIdentity`) e o profile precisa permiti-la.
+
+Os dois últimos modos guardam segredo, cifrado pelo core: o servidor precisa de `ENCRYPTION_KEY` e o plugin, dos acessos **Criptografar segredos** e **Decifrar segredos**. Quem atualiza o plugin autoriza esses acessos na tela **Plugins**. Trocar de modo apaga a credencial do anterior.
 
 O passo a passo para associar a role e entregar as credenciais (ECS, EC2 com Docker, EKS e fora da AWS) está na wiki, em [Configuração AWS](https://github.com/plantao365/aws-ses-plugin/wiki/Configuracao-AWS).
 
@@ -49,7 +63,7 @@ O passo a passo para associar a role e entregar as credenciais (ECS, EC2 com Doc
 | ------------ | -------------------------------------------------------------------------- |
 | Visão geral  | Enviados em 7 dias, falhas, remetente, região e último envio               |
 | E-mails      | Lista, busca, filtros, detalhe do erro, conteúdo e reenvio das falhas      |
-| Configuração | Remetente, região, configuration set, teste de conexão e envio de teste    |
+| Configuração | Autenticação, remetente, região, teste de conexão e envio de teste         |
 
 A lista mostra só o que passou pelo plugin: e-mails anteriores à ativação não aparecem.
 

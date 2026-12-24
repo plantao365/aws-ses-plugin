@@ -20,16 +20,20 @@ const email = (over: object) => ({
   ...over,
 });
 
-function open(permissions: string[], url = '/?tab=emails') {
+const put = vi.fn(async () => ({ config: { from: null, region: null, configurationSet: null, authMode: 'keys' } }));
+
+function open(permissions: string[], url = '/?tab=emails', config: object = {}, encryptionReady = true) {
   const post = vi.fn(async () => ({}));
   registerWebSdk({
     api: {
       get: async () => ({
         emails: [email({}), email({ id: '2', to: 'bia@example.com', status: 'failed' })],
         total: 2,
-        config: { from: null, region: null, configurationSet: null },
+        config: { from: null, region: null, configurationSet: null, authMode: 'environment', ...config },
+        encryptionReady,
       }),
       post,
+      put,
     },
     usePermissions: () => ({
       permissions,
@@ -44,7 +48,10 @@ function open(permissions: string[], url = '/?tab=emails') {
   return post;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  put.mockClear();
+});
 
 describe('e-mails enviados', () => {
   it('lista e filtra pelo destinatário', async () => {
@@ -79,6 +86,44 @@ describe('configuração', () => {
     expect(screen.getByRole('button', { name: 'Salvar' }).hasAttribute('disabled')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Enviar teste' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Enviar e-mail de teste' })).toBeTruthy();
+  });
+});
+
+describe('autenticação', () => {
+  const save = () => screen.getByRole('button', { name: 'Salvar' }) as HTMLButtonElement;
+
+  it('só salva as chaves de acesso quando as duas estão preenchidas', async () => {
+    open([PERMISSION.manageConfig], '/?tab=config');
+    await userEvent.click(await screen.findByRole('radio', { name: 'Chaves de acesso AWS' }));
+    expect(save().disabled).toBe(true);
+    await userEvent.type(screen.getByLabelText('Access key ID'), 'AKIAABCDEFGHIJKL7Q2X');
+    await userEvent.type(screen.getByLabelText('Secret access key'), 's'.repeat(40));
+    await userEvent.click(save());
+    expect(put).toHaveBeenCalledWith(
+      '/api/extensions/aws-ses/config',
+      expect.objectContaining({ authMode: 'keys', accessKeyId: 'AKIAABCDEFGHIJKL7Q2X' }),
+      expect.anything(),
+    );
+  });
+
+  it('não mostra o segredo salvo e pede confirmação ao trocar de modo', async () => {
+    open([PERMISSION.manageConfig], '/?tab=config', { authMode: 'keys', accessKeyHint: 'AKIA••••7Q2X' });
+    expect(await screen.findByText('AKIA••••7Q2X')).toBeTruthy();
+    expect(screen.queryByLabelText('Secret access key')).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'Role do ambiente (IAM)' }));
+    await userEvent.click(save());
+    expect(put).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar e salvar' }));
+    expect(put).toHaveBeenCalled();
+  });
+
+  it('sem chave de criptografia, só o modo do ambiente fica disponível', async () => {
+    open([PERMISSION.manageConfig], '/?tab=config', {}, false);
+    const radio = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement;
+    await screen.findByRole('radiogroup');
+    expect(radio('Role do ambiente (IAM)').disabled).toBe(false);
+    expect(radio('Chaves de acesso AWS').disabled).toBe(true);
+    expect(radio('IAM Roles Anywhere').disabled).toBe(true);
   });
 });
 

@@ -2,12 +2,20 @@
   "id": "aws-ses",
   "name": "E-mail pelo Amazon SES",
   "version": "1.2.1",
-  "description": "Entrega os e-mails do Plantão365 pela API do Amazon SES, sem usuário e senha SMTP.",
+  "description": "Entrega os e-mails do Plantão365 pela API do Amazon SES, sem usuário e senha SMTP, dentro ou fora da AWS.",
   "kernelApi": "^2.10.0",
   "requires": [
     {
       "scope": "email:transport",
       "reason": "Entregar os e-mails do app pela API do Amazon SES."
+    },
+    {
+      "scope": "crypto:encrypt",
+      "reason": "Cifrar a chave de acesso ou a chave privada antes de gravar. Só para quem usa esses modos."
+    },
+    {
+      "scope": "crypto:decrypt",
+      "reason": "Usar a chave gravada para autenticar na AWS no envio."
     }
   ],
   "navGroups": [
@@ -21,7 +29,7 @@
       "resource": "config",
       "action": "manage",
       "label": "Configurar o Amazon SES",
-      "description": "Alterar remetente e região, testar a conexão e enviar e-mail de teste."
+      "description": "Alterar autenticação, remetente e região, testar a conexão e enviar e-mail de teste."
     },
     {
       "resource": "email",

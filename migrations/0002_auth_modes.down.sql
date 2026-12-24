@@ -1,0 +1,9 @@
+ALTER TABLE config
+  DROP COLUMN private_key_enc,
+  DROP COLUMN certificate,
+  DROP COLUMN role_arn,
+  DROP COLUMN profile_arn,
+  DROP COLUMN trust_anchor_arn,
+  DROP COLUMN secret_access_key_enc,
+  DROP COLUMN access_key_id,
+  DROP COLUMN auth_mode;

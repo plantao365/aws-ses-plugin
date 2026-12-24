@@ -20,8 +20,61 @@ export interface SesConfig {
   configurationSet: string | null;
 }
 
+export type AuthMode = 'environment' | 'keys' | 'anywhere';
+
+export const AUTH_MODES: { id: AuthMode; label: string; where: string; description: string }[] = [
+  {
+    id: 'environment',
+    label: 'Role do ambiente (IAM)',
+    where: 'Na AWS · padrão',
+    description: 'Usa a role anexada ao container, à instância ou ao pod. Nenhum segredo é guardado.',
+  },
+  {
+    id: 'keys',
+    label: 'Chaves de acesso AWS',
+    where: 'Qualquer ambiente',
+    description: 'Access key ID e secret access key de um usuário IAM. Credencial de longa duração.',
+  },
+  {
+    id: 'anywhere',
+    label: 'IAM Roles Anywhere',
+    where: 'Fora da AWS / on-premise',
+    description: 'Troca um certificado X.509 da sua autoridade certificadora por credenciais temporárias.',
+  },
+];
+
+/** O que `GET /config` devolve: nenhum segredo. */
+export interface SesSettings extends SesConfig {
+  authMode: AuthMode;
+  accessKeyHint: string | null;
+  trustAnchorArn: string | null;
+  profileArn: string | null;
+  roleArn: string | null;
+  certificate: { subject: string; issuer: string; notAfter: string } | null;
+}
+
+export interface ConfigResponse {
+  config: SesSettings;
+  encryptionReady: boolean;
+}
+
+/** Campos da tela; os segredos começam vazios e só vão preenchidos quando trocados. */
+export interface ConfigForm {
+  from: string;
+  region: string;
+  configurationSet: string;
+  authMode: AuthMode;
+  accessKeyId: string;
+  secretAccessKey: string;
+  trustAnchorArn: string;
+  profileArn: string;
+  roleArn: string;
+  certificate: string;
+  privateKey: string;
+}
+
 export interface Overview {
-  config: SesConfig;
+  config: SesConfig & { authMode: AuthMode; certificateExpiresAt: string | null };
   stats: { sent: number; failed: number; lastSentAt: string | null };
 }
 
@@ -48,10 +101,10 @@ export const when = (value: string | null) => (value ? formatDateTime(value) : '
 
 /** Orientação para os erros mais comuns do SES. */
 export function errorHint(error: string): string {
-  if (/AccessDenied/i.test(error)) return 'Ajuste a política da role (ses:SendEmail) e reenvie.';
+  if (/AccessDenied/i.test(error)) return 'Ajuste a política da role ou do usuário (ses:SendEmail) e reenvie.';
   if (/not verified|MessageRejected/i.test(error))
     return 'Verifique no SES a identidade do remetente (e a do destinatário, se a conta estiver em sandbox).';
-  if (/credential/i.test(error)) return 'O ambiente não entregou credenciais: confira a role da task ou da instância.';
+  if (/credential/i.test(error)) return 'Sem credencial válida: confira a autenticação na aba Configuração.';
   if (/Remetente/i.test(error)) return 'Preencha o remetente na aba Configuração.';
   return 'Confira a mensagem do erro, corrija e reenvie.';
 }
