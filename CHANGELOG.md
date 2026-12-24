@@ -1,3 +1,8 @@
+# [v1.2.1](https://github.com/plantao365/aws-ses-plugin/compare/v1.2.0...v1.2.1) (2026-12-24)
+
+## 🐛 Bug Fixes
+- [`f9dfccf`](https://github.com/plantao365/aws-ses-plugin/commit/f9dfccf)  fix(server): logo dos e-mails chega íntegro pelo SES
+
 # [v1.2.0](https://github.com/plantao365/aws-ses-plugin/compare/v1.1.1...v1.2.0) (2026-12-23)
 
 ## ✨ New Features

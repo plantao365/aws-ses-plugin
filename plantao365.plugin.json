@@ -1,7 +1,7 @@
 {
   "id": "aws-ses",
   "name": "E-mail pelo Amazon SES",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Entrega os e-mails do Plantão365 pela API do Amazon SES, sem usuário e senha SMTP.",
   "kernelApi": "^2.10.0",
   "requires": [
