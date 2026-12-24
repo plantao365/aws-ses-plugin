@@ -33,6 +33,8 @@ export function toSendEmailInput(
             FileName: a.filename,
             RawContent: a.content,
             ContentType: a.contentType,
+            // O padrão do SES é SEVEN_BIT, que corrompe binário (PNG do logo).
+            ContentTransferEncoding: "BASE64" as const,
             ContentId: a.cid,
             ContentDisposition: "INLINE" as const,
           })),

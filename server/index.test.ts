@@ -50,6 +50,7 @@ describe("entrega pelo SES", () => {
     expect(input.Content?.Simple?.Attachments?.[0]).toMatchObject({
       ContentId: "logo",
       ContentDisposition: "INLINE",
+      ContentTransferEncoding: "BASE64",
     });
   });
 
