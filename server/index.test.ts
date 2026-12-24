@@ -1,5 +1,6 @@
 import type { CoreEmailMessage, PluginLogger } from "@plantao365/plugin-sdk";
 import { describe, expect, it, vi } from "vitest";
+import { NO_AUTH } from "./auth.js";
 import { contentHash, createDelivery, type DeliveryDeps } from "./delivery.js";
 import plugin, { parseConfig } from "./index.js";
 import type { PluginContext } from "@plantao365/plugin-sdk";
@@ -28,6 +29,7 @@ function setup(overrides: Partial<DeliveryDeps["store"]> = {}, config = {}) {
       from: null,
       region: null,
       configurationSet: null,
+      ...NO_AUTH,
       ...config,
     })),
     ...overrides,
@@ -57,7 +59,7 @@ describe("entrega pelo SES", () => {
   it("o remetente e a região salvos no plugin prevalecem", async () => {
     const { send, delivery } = setup({}, { from: "noreply@example.org", region: "sa-east-1" });
     await delivery.deliver(message);
-    expect(send.mock.calls[0]![0]).toBe("sa-east-1");
+    expect(send.mock.calls[0]![0].region).toBe("sa-east-1");
     expect(send.mock.calls[0]![1].FromEmailAddress).toBe("noreply@example.org");
   });
 
@@ -112,5 +114,58 @@ describe("configuração", () => {
 
   it("sem o acesso ao core, o plugin não ativa", () => {
     expect(() => plugin.setup({ core: {} } as unknown as PluginContext)).toThrow(/Autorize/);
+  });
+});
+
+describe("rotas de configuração", () => {
+  type Handler = (c: unknown) => Promise<{ body: Record<string, unknown>; status: number }>;
+
+  function routes(granted: string[]) {
+    const handlers = new Map<string, Handler>();
+    const route =
+      (method: string) =>
+      (path: string, _guard: unknown, handler: Handler) =>
+        handlers.set(`${method} ${path}`, handler);
+    const audit = vi.fn();
+    const writes: unknown[][] = [];
+    const tx = (_strings: TemplateStringsArray, ...values: unknown[]) => {
+      writes.push(values);
+      return Promise.resolve([]);
+    };
+    plugin.setup({
+      core: { granted, email: { registerTransport: vi.fn() } },
+      crypto: { available: true, encrypt: () => "cifrado", decrypt: () => "" },
+      withSchema: async (fn: (sql: unknown) => unknown) => fn(tx),
+      audit,
+      auth: { requirePermission: () => null },
+      router: { get: route("GET"), put: route("PUT"), post: route("POST") },
+      logger: { error: vi.fn() },
+    } as unknown as PluginContext);
+    const put = (body: unknown) =>
+      handlers.get("PUT /config")!({
+        req: { json: async () => body },
+        get: () => ({ id: "u1" }),
+        json: (value: Record<string, unknown>, status = 200) => ({ body: value, status }),
+      });
+    return { put, audit, writes };
+  }
+
+  const body = { authMode: "keys", accessKeyId: "AKIAABCDEFGHIJKL7Q2X", secretAccessKey: "s".repeat(40) };
+
+  it("sem os acessos de criptografia, recusa guardar chaves", async () => {
+    const { put, audit } = routes(["email:transport"]);
+    expect(await put(body)).toMatchObject({ status: 422, body: { error: "encryption_unavailable" } });
+    expect(audit).not.toHaveBeenCalled();
+    expect(await put({ authMode: "environment" })).toMatchObject({ status: 200 });
+  });
+
+  it("grava cifrado e não leva o segredo à resposta nem à auditoria", async () => {
+    const { put, audit, writes } = routes(["email:transport", "crypto:encrypt", "crypto:decrypt"]);
+    const response = await put(body);
+    expect(response.status).toBe(200);
+    const leaked = JSON.stringify([response.body, audit.mock.calls[0]![1], writes]);
+    expect(leaked).not.toContain(body.secretAccessKey);
+    expect(leaked).toContain("cifrado");
+    expect(JSON.stringify([response.body, audit.mock.calls[0]![1]])).not.toContain("cifrado");
   });
 });

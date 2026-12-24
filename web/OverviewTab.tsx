@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { api, Can, FormSection, PageHeader, usePermissions } from '@plantao365/web-sdk';
+import { api, Can, formatDate, FormSection, PageHeader, usePermissions } from '@plantao365/web-sdk';
 import { Badge, Loading } from './Parts';
-import { apiPath, emailPath, PERMISSION, tabPath, TEST_PATH, when, type Email, type Overview } from './types';
+import { apiPath, AUTH_MODES, emailPath, PERMISSION, tabPath, TEST_PATH, when, type Email, type Overview } from './types';
 import { useLoad } from './useLoad';
 
 const RECENT = 5;
+/** Antecedência do aviso de certificado perto de vencer. */
+const EXPIRY_WARNING_DAYS = 30;
 
 interface Step {
   label: string;
@@ -97,6 +99,8 @@ export function OverviewTab() {
   const { config, stats } = data;
   const canConfigure = can(PERMISSION.manageConfig);
   const steps = setupSteps(data);
+  const expiresAt = config.certificateExpiresAt;
+  const expiring = !!expiresAt && Date.parse(expiresAt) - Date.now() < EXPIRY_WARNING_DAYS * 86_400_000;
 
   const testConnection = async () => {
     setTesting(true);
@@ -132,9 +136,24 @@ export function OverviewTab() {
           )}
         </p>
       )}
+      {expiring && (
+        <p className="alert" role="alert">
+          O certificado do Roles Anywhere {Date.parse(expiresAt) < Date.now() ? 'venceu' : 'vence'} em{' '}
+          {formatDate(expiresAt)}. Depois do vencimento os e-mails param de sair.
+          {canConfigure && (
+            <>
+              {' '}
+              <Link to={tabPath('config')}>Substituir</Link>
+            </>
+          )}
+        </p>
+      )}
       <FormSection title="Situação da integração" description="Por onde os e-mails do app estão saindo.">
         <p role="status">Plugin ativo: os e-mails saem pelo Amazon SES, e o SMTP não é usado.</p>
         <ul aria-label="Parâmetros do envio">
+          <li>
+            <strong>Autenticação:</strong> {AUTH_MODES.find((m) => m.id === config.authMode)?.label}
+          </li>
           <li>
             <strong>Remetente:</strong> {config.from ?? 'o SMTP_FROM da instalação'}
           </li>

@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import type { CoreEmailMessage, PluginLogger } from "@plantao365/plugin-sdk";
-import type { Store } from "./store.js";
+import type { Store, StoredConfig } from "./store.js";
 import { toSendEmailInput } from "./transport.js";
 import type { SendEmailCommandInput } from "@aws-sdk/client-sesv2";
 
 export interface DeliveryDeps {
   store: Pick<Store, "begin" | "markSent" | "markFailed" | "getConfig">;
-  send(region: string | null, input: SendEmailCommandInput): Promise<void>;
+  send(config: StoredConfig, input: SendEmailCommandInput): Promise<void>;
   logger: PluginLogger;
 }
 
@@ -23,7 +23,7 @@ export function createDelivery({ store, send, logger }: DeliveryDeps) {
     try {
       const config = await store.getConfig();
       await send(
-        config.region,
+        config,
         toSendEmailInput(message, {
           from: config.from ?? undefined,
           configurationSet: config.configurationSet ?? undefined,

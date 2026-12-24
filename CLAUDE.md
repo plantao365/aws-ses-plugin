@@ -8,6 +8,8 @@ Convenções do plugin E-mail pelo Amazon SES (Plantão365). O plugin entrega os
 | --- | --- |
 | `plantao365.plugin.json` | manifesto: acesso ao core, seção de menu e permissões |
 | `server/index.ts` | registra o transporte e expõe a API em `/api/extensions/aws-ses` |
+| `server/auth.ts` | modos de autenticação: validação, cifra e o que a tela pode ver |
+| `server/roles-anywhere.ts` | `CreateSession` do IAM Roles Anywhere (assinatura X.509) |
 | `server/delivery.ts` | grava, envia e marca o resultado |
 | `server/store.ts` | SQL de configuração e envios |
 | `server/transport.ts` | converte a mensagem do core em `SendEmail` |
@@ -30,7 +32,8 @@ Convenções do plugin E-mail pelo Amazon SES (Plantão365). O plugin entrega os
 ## Segurança e dados
 
 - Nunca registre destinatário, assunto ou corpo de e-mail em log.
-- Credenciais vêm da cadeia padrão do AWS SDK; não crie campo de configuração para chave ou senha.
+- O padrão é a cadeia do AWS SDK, sem segredo guardado. Os modos de chave de acesso e Roles Anywhere são escolha do administrador.
+- Secret access key e chave privada só vão ao banco cifradas por `ctx.crypto` e nunca voltam em resposta, log ou auditoria (`publicAuth`).
 - Toda rota declara `auth.requirePermission` com permissão do manifesto. O corpo da mensagem tem permissão própria (`aws-ses.email-content:view`) e é exibido em `iframe` com `sandbox=""`.
 - Os e-mails são globais: a permissão dada em uma equipe mostra os de todas.
 - Configuração e reenvio gravam `ctx.audit`.
