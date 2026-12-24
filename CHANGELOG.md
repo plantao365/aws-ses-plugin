@@ -1,3 +1,8 @@
+# [v1.3.0](https://github.com/plantao365/aws-ses-plugin/compare/v1.2.1...v1.3.0) (2026-12-24)
+
+## ✨ New Features
+- [`151902e`](https://github.com/plantao365/aws-ses-plugin/commit/151902e)  feat(auth): modos de autenticação com chaves de acesso e Roles Anywhere
+
 # [v1.2.1](https://github.com/plantao365/aws-ses-plugin/compare/v1.2.0...v1.2.1) (2026-12-24)
 
 ## 🐛 Bug Fixes
