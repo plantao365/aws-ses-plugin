@@ -59,9 +59,11 @@ O passo a passo para associar a role e entregar as credenciais (ECS, EC2 com Doc
 
 ## Telas
 
+![Visão geral do plugin](docs/visao-geral.png)
+
 | Aba          | O que faz                                                                  |
 | ------------ | -------------------------------------------------------------------------- |
-| Visão geral  | Enviados em 7 dias, falhas, remetente, região e último envio               |
+| Visão geral  | Situação da integração, preparação, falhas e últimos envios                |
 | E-mails      | Lista, busca, filtros, detalhe do erro, conteúdo e reenvio das falhas      |
 | Configuração | Autenticação, remetente, região, teste de conexão e envio de teste         |
 
