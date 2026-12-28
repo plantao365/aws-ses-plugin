@@ -49,5 +49,95 @@
       "label": "Reenviar e-mails com falha",
       "description": "Disparar novamente um e-mail que falhou."
     }
+  ],
+  "mcpTools": [
+    {
+      "name": "status",
+      "description": "Situação da entrega de e-mails pelo Amazon SES: remetente, região, configuration set, modo de autenticação, validade do certificado, enviados em 7 dias e falhas. Use antes de set_sender.",
+      "path": "/overview",
+      "permission": {
+        "resource": "email",
+        "action": "view"
+      }
+    },
+    {
+      "name": "list_failed_emails",
+      "description": "Até 50 e-mails com falha mais recentes, de todas as equipes: título, tentativas e erro, sem o destinatário. Traz o id usado em resend_email.",
+      "path": "/failures",
+      "permission": {
+        "resource": "email",
+        "action": "view"
+      }
+    }
+  ],
+  "mcpWriteTools": [
+    {
+      "name": "set_sender",
+      "description": "Define remetente, região e configuration set. Substitui os três: repita o valor atual (ver status) do que não muda; vazio volta ao padrão da instalação. Um valor errado interrompe todos os e-mails do app.",
+      "method": "PUT",
+      "path": "/sender",
+      "permission": {
+        "resource": "config",
+        "action": "manage"
+      },
+      "input": [
+        {
+          "name": "from",
+          "type": "string",
+          "required": true,
+          "description": "E-mail do remetente, verificado no SES"
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "required": true,
+          "description": "Região do SES, como us-east-1"
+        },
+        {
+          "name": "configurationSet",
+          "type": "string",
+          "required": true,
+          "description": "Configuration set do SES"
+        }
+      ]
+    },
+    {
+      "name": "test_connection",
+      "description": "Testa o acesso ao Amazon SES com a configuração salva: envio liberado, conta fora do sandbox e a identidade AWS usada. Não envia e-mail.",
+      "method": "POST",
+      "path": "/test-connection",
+      "permission": {
+        "resource": "config",
+        "action": "manage"
+      }
+    },
+    {
+      "name": "send_test_email",
+      "description": "Envia um e-mail de teste, com texto fixo, para o endereço informado.",
+      "method": "POST",
+      "path": "/test-email",
+      "permission": {
+        "resource": "config",
+        "action": "manage"
+      },
+      "input": [
+        {
+          "name": "to",
+          "type": "string",
+          "required": true,
+          "description": "E-mail que recebe o teste"
+        }
+      ]
+    },
+    {
+      "name": "resend_email",
+      "description": "Reenvia ao destinatário original um e-mail que falhou.",
+      "method": "POST",
+      "path": "/emails/:id/resend",
+      "permission": {
+        "resource": "email",
+        "action": "resend"
+      }
+    }
   ]
 }

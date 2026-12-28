@@ -80,6 +80,26 @@ A lista mostra só o que passou pelo plugin: e-mails anteriores à ativação n�
 
 Os e-mails são globais: quem tem a permissão em uma equipe vê os de todas.
 
+## Assistentes de IA (MCP)
+
+Consultas e alterações para ChatGPT, Claude Code e outros assistentes, pelo servidor MCP do Plantão365 com `MCP_ENABLED=true`. Consultas a partir da versão 2.19.0; alterações a partir da 2.23.0, com `MCP_WRITE_ENABLED=true`. Versões anteriores do app ignoram os campos.
+
+| Ferramenta de consulta       | O que mostra                                                     | Permissão              |
+| ---------------------------- | ---------------------------------------------------------------- | ---------------------- |
+| `aws-ses_status`             | Remetente, região, autenticação, enviados em 7 dias e falhas     | `aws-ses.email:view`   |
+| `aws-ses_list_failed_emails` | Até 50 falhas mais recentes: título, tentativas e erro           | `aws-ses.email:view`   |
+
+| Ferramenta de alteração   | O que faz                                                  | Permissão               |
+| ------------------------- | ---------------------------------------------------------- | ----------------------- |
+| `aws-ses_set_sender`      | Define remetente, região e configuration set               | `aws-ses.config:manage` |
+| `aws-ses_test_connection` | Testa o acesso ao SES com a configuração salva             | `aws-ses.config:manage` |
+| `aws-ses_send_test_email` | Envia um e-mail de teste para o endereço informado         | `aws-ses.config:manage` |
+| `aws-ses_resend_email`    | Reenvia um e-mail com falha                                | `aws-ses.email:resend`  |
+
+As de alteração nascem desligadas, e o assistente é orientado a pedir confirmação à pessoa antes de cada uma. O administrador escolhe o que publicar na revisão do plugin ou em **Plugins → Editar**.
+
+O assistente recebe o remetente da instalação e, no teste de conexão, o ARN da identidade AWS. Destinatários, corpo das mensagens e credenciais não são enviados: autenticação e consulta de um e-mail específico ficam só na tela. Como usar: [wiki do MCP](https://github.com/plantao365/app/wiki/MCP-Guia-de-Uso).
+
 ## Dados guardados
 
 Cada mensagem (destinatário, título, corpo e anexos) é gravada no schema `plugin_aws_ses` antes do envio. Ainda não há expurgo automático.

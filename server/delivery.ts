@@ -18,6 +18,10 @@ export const contentHash = (m: CoreEmailMessage) =>
 export const errorText = (err: unknown) =>
   err instanceof Error ? `${err.name}: ${err.message}` : String(err);
 
+/** O erro do SES cita endereços; assistentes de IA não devem recebê-los. */
+export const maskAddresses = (value: string) =>
+  value.replace(/[^\s@<>()"'`,;:]+@[^\s@<>()"'`,;:]+/g, "[e-mail]");
+
 export function createDelivery({ store, send, logger }: DeliveryDeps) {
   async function attempt(id: string, message: CoreEmailMessage, resend: boolean) {
     try {

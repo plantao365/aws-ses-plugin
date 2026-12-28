@@ -37,6 +37,7 @@ Convenções do plugin E-mail pelo Amazon SES (Plantão365). O plugin entrega os
 - Toda rota declara `auth.requirePermission` com permissão do manifesto. O corpo da mensagem tem permissão própria (`aws-ses.email-content:view`) e é exibido em `iframe` com `sandbox=""`.
 - Os e-mails são globais: a permissão dada em uma equipe mostra os de todas.
 - Configuração e reenvio gravam `ctx.audit`.
+- Ferramenta MCP (`mcpTools`, `mcpWriteTools`) nunca leva destinatário, corpo ou credencial: o app só remove campos chamados `email` e `phone`, então use rota própria e `maskAddresses`.
 
 ## Telas
 

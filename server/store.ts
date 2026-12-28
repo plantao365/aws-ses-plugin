@@ -66,6 +66,13 @@ export function createStore(withSchema: WithSchema) {
         role_arn = excluded.role_arn, certificate = excluded.certificate,
         private_key_enc = excluded.private_key_enc, updated_at = now()`,
 
+    /** Só remetente, região e configuration set: a credencial salva não é tocada. */
+    saveSender: (tx: PluginSql, c: SesConfig) => tx`
+      INSERT INTO config (id, from_address, region, configuration_set)
+      VALUES (true, ${c.from}, ${c.region}, ${c.configurationSet})
+      ON CONFLICT (id) DO UPDATE SET from_address = excluded.from_address, region = excluded.region,
+        configuration_set = excluded.configuration_set, updated_at = now()`,
+
     /**
      * Grava a mensagem antes do envio. Nova tentativa da mesma mensagem reaproveita o registro
      * (o core não informa um id); `null` quando ela já foi reenviada à mão e não deve sair de novo.
@@ -142,6 +149,13 @@ export function createStore(withSchema: WithSchema) {
         const [count] = await tx<{ total: number }[]>`SELECT count(*)::int AS total FROM emails`;
         return { emails, total: count!.total };
       }),
+
+    failures: () =>
+      withSchema(
+        (tx) => tx<Pick<EmailSummary, "id" | "subject" | "attempts" | "lastError" | "createdAt">[]>`
+          SELECT id, subject, attempts, last_error AS "lastError", created_at AS "createdAt"
+          FROM emails WHERE status = 'failed' ORDER BY created_at DESC LIMIT 50`,
+      ),
 
     get: (id: string) =>
       withSchema(async (tx) => {
