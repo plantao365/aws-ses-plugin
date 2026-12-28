@@ -1,3 +1,8 @@
+# [v1.4.0](https://github.com/plantao365/aws-ses-plugin/compare/v1.3.0...v1.4.0) (2026-12-28)
+
+## ✨ New Features
+- [`a8cf733`](https://github.com/plantao365/aws-ses-plugin/commit/a8cf733)  feat: ferramentas para assistentes de IA (MCP)
+
 # [v1.3.0](https://github.com/plantao365/aws-ses-plugin/compare/v1.2.1...v1.3.0) (2026-12-24)
 
 ## ✨ New Features
