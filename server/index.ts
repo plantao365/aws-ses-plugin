@@ -7,7 +7,7 @@ import {
 import { GetCallerIdentityCommand, STSClient } from "@aws-sdk/client-sts";
 import { definePlugin } from "@plantao365/plugin-sdk";
 import { clientCredentials, publicAuth, resolveAuth, type SecretCrypto } from "./auth.js";
-import { createDelivery, errorText } from "./delivery.js";
+import { createDelivery, errorText, maskAddresses } from "./delivery.js";
 import { createStore, type SesConfig, type StoredConfig } from "./store.js";
 
 /** Permissões declaradas em plantao365.plugin.json (o kernel prefixa com o id do plugin). */
@@ -156,8 +156,26 @@ export default definePlugin({
       return c.json({ config: view(config), encryptionReady: encryptionReady() });
     });
 
+    // Para assistentes de IA (MCP): não recebe, altera nem devolve nada da credencial.
+    router.put("/sender", auth.requirePermission(PERMISSION.manageConfig), async (c) => {
+      const config = parseConfig(await c.req.json().catch(() => null));
+      if (typeof config === "string") return c.json({ error: "invalid_config", message: config }, 400);
+      await ctx.withSchema(async (tx) => {
+        await store.saveSender(tx, config);
+        await ctx.audit(tx, {
+          actorId: c.get("user")!.id,
+          action: "config.updated",
+          entityType: "ses_config",
+          after: config,
+        });
+      });
+      return c.json({ config });
+    });
+
     router.post("/test-connection", auth.requirePermission(PERMISSION.manageConfig), async (c) => {
-      const result = await candidate(await c.req.json().catch(() => null));
+      // O servidor MCP manda `{}` em ferramenta sem argumentos: vale o que está salvo.
+      const body = (await c.req.json().catch(() => null)) as object | null;
+      const result = await candidate(body && Object.keys(body).length > 0 ? body : null);
       if (!("config" in result))
         return c.json({ error: result.error, message: result.message }, result.status);
       const { config } = result;
@@ -202,6 +220,18 @@ export default definePlugin({
       c.json(await store.list()),
     );
 
+    // Para assistentes de IA (MCP): sem destinatário, nem os endereços citados no erro.
+    router.get("/failures", auth.requirePermission(PERMISSION.viewEmails), async (c) => {
+      const emails = await store.failures();
+      return c.json({
+        emails: emails.map((e) => ({
+          ...e,
+          subject: maskAddresses(e.subject),
+          lastError: e.lastError && maskAddresses(e.lastError),
+        })),
+      });
+    });
+
     router.get("/emails/:id", auth.requirePermission(PERMISSION.viewEmails), async (c) => {
       const id = c.req.param("id");
       const email = UUID.test(id) ? await store.get(id) : null;
@@ -230,7 +260,7 @@ export default definePlugin({
       try {
         await delivery.resend(id, message);
       } catch (err) {
-        return c.json({ error: "send_failed", message: errorText(err).slice(0, 300) }, 502);
+        return c.json({ error: "send_failed", message: maskAddresses(errorText(err)).slice(0, 300) }, 502);
       }
       return c.json({ ok: true });
     });
