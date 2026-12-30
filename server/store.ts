@@ -1,6 +1,7 @@
 import type { CoreEmailMessage, PluginSql } from "@plantao365/plugin-sdk";
 import { NO_AUTH, type StoredAuth } from "./auth.js";
-import { inlineImages } from "./preview.js";
+import { maskAddresses } from "./delivery.js";
+import { inlineImages, PREVIEW_CSP } from "./preview.js";
 
 export interface SesConfig {
   from: string | null;
@@ -112,7 +113,7 @@ export function createStore(withSchema: WithSchema) {
     markFailed: (id: string, error: string) =>
       withSchema(
         (tx) =>
-          tx`UPDATE emails SET status = 'failed', last_error = ${error.slice(0, 500)} WHERE id = ${id}`,
+          tx`UPDATE emails SET status = 'failed', last_error = ${maskAddresses(error).slice(0, 500)} WHERE id = ${id}`,
       ),
 
     /** Reserva um e-mail com falha para reenvio (evita envio duplo por clique repetido). */
@@ -168,7 +169,7 @@ export function createStore(withSchema: WithSchema) {
         const [row] = await tx<{ html: string; text: string; attachments: StoredAttachment[] }[]>`
           SELECT html, text_body AS "text", attachments FROM emails WHERE id = ${id}`;
         if (!row) return null;
-        return { html: inlineImages(row.html, row.attachments), text: row.text };
+        return { html: PREVIEW_CSP + inlineImages(row.html, row.attachments), text: row.text };
       }),
 
     stats: () =>
