@@ -189,7 +189,7 @@ export default definePlugin({
           identity: await callerArn(config, ctx.crypto),
         });
       } catch (err) {
-        return c.json({ error: "ses_unreachable", message: errorText(err).slice(0, 300) }, 502);
+        return c.json({ error: "ses_unreachable", message: maskAddresses(errorText(err)).slice(0, 300) }, 502);
       } finally {
         client?.destroy();
       }
@@ -211,7 +211,7 @@ export default definePlugin({
           attachments: [],
         });
       } catch (err) {
-        return c.json({ error: "send_failed", message: errorText(err).slice(0, 300) }, 502);
+        return c.json({ error: "send_failed", message: maskAddresses(errorText(err)).slice(0, 300) }, 502);
       }
       return c.json({ ok: true });
     });
