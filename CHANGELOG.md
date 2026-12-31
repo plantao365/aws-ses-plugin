@@ -1,3 +1,8 @@
+# [v1.4.1](https://github.com/plantao365/aws-ses-plugin/compare/v1.4.0...v1.4.1) (2026-12-31)
+
+## 🐛 Bug Fixes
+- [`093b882`](https://github.com/plantao365/aws-ses-plugin/commit/093b882)  fix: reforça prévia do e-mail e mascara erros/endereços (Issues: [`#13`](https://github.com/plantao365/aws-ses-plugin/issues/13) [`#16`](https://github.com/plantao365/aws-ses-plugin/issues/16) [`#18`](https://github.com/plantao365/aws-ses-plugin/issues/18))
+
 # [v1.4.0](https://github.com/plantao365/aws-ses-plugin/compare/v1.3.0...v1.4.0) (2026-12-28)
 
 ## ✨ New Features
